@@ -1,4 +1,23 @@
 {
-  "rules": {},
-  "filters": {}
+	"rules": {
+		"preset-ja-technical-writing": {
+			"no-exclamation-question-mark": false,
+			"ja-no-weak-phrase": false,
+			"max-kanji-continuous-len": {
+				"max": 8
+			},
+			"ja-no-successive-word": {
+				"allow": ["〜", "～", "？", "！", "?", "!", "。", "、"]
+			}
+		},
+		"preset-japanese": {
+			"ja-no-mixed-period": true
+		},
+		"ja-no-abusage": true
+	},
+	"filters": {
+		"allowlist": {
+			"allow": ["/\\[\\[.*\\]\\]/u"]
+		}
+	}
 }
