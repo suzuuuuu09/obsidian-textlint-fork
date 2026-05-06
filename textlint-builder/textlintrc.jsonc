@@ -1,0 +1,44 @@
+{
+  "rules": {
+    "preset-ja-technical-writing": {
+      // https://github.com/textlint-rule/textlint-rule-no-exclamation-question-mark
+      // 感嘆符と疑問符の使用を許可する
+      "no-exclamation-question-mark": false,
+      // https://github.com/textlint-ja/textlint-rule-ja-no-weak-phrase
+      // 弱い表現「~思います。」を許可する
+      "ja-no-weak-phrase": false,
+      // https://github.com/textlint-ja/textlint-rule-max-kanji-continuous-len
+      // 漢字の連続を許可する（最大8文字まで）
+      "max-kanji-continuous-len": {
+        "max": 8
+      },
+      "ja-no-successive-word": {
+        "allow": [
+          "〜",
+          "～",
+          "？",
+          "！",
+          "?",
+          "!",
+          "。",
+          "、"
+        ]
+      }
+    },
+    "preset-japanese": {
+      "ja-no-mixed-period": true
+    },
+    "ja-no-abusage": true,
+    // https://github.com/textlint-ja/textlint-rule-preset-ai-writing
+    // AIが生成した文章に対するルールセットを適用する
+    "@textlint-ja/preset-ai-writing": true
+  },
+  "filters": {
+    "allowlist": {
+      "allow": [
+        "/\\[\\[.*\\]\\]/u"
+      ]
+    }
+  }
+}
+

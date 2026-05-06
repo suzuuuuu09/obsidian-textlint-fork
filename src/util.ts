@@ -1,6 +1,7 @@
 import { Diagnostic } from '@codemirror/lint';
 import { EditorView } from '@codemirror/view';
 import { TextlintRuleSeverityLevel } from '@textlint/types';
+import JSON5 from 'json5';
 import { Editor, MarkdownView, Plugin, TFile } from 'obsidian';
 
 const getActiveView = (plugin: Plugin) => {
@@ -22,7 +23,7 @@ const parseTextlintrcInCodeBlock = (text: string) => {
   return matched[1].trim();
 };
 
-// Support only json format
+// Support json, jsonc, and markdown code block formats
 export const readTextlintrc = async (plugin: Plugin, path: string) => {
   const file = getAbstractFile(plugin, path);
   if (!file) {
@@ -37,6 +38,15 @@ export const readTextlintrc = async (plugin: Plugin, path: string) => {
       throw new Error(`Cannot parse textlintrc.json path: ${path}`);
     }
     return json;
+  }
+  // @ts-expect-error 2339
+  if (file.extension === 'jsonc') {
+    const jsonc = await readVaultFile(plugin, path);
+    try {
+      return JSON.stringify(JSON5.parse(jsonc));
+    } catch (e) {
+      throw new Error(`Cannot parse textlintrc.jsonc path: ${path}`);
+    }
   }
   // @ts-expect-error 2339
   if (file.extension === 'md') {

@@ -1,5 +1,6 @@
 import { Diagnostic } from '@codemirror/lint';
 import { TextlintRuleSeverityLevel } from '@textlint/types';
+import JSON5 from 'json5';
 import { App, Notice, PluginSettingTab, Setting } from 'obsidian';
 import TextlintPlugin from './main';
 import { readTextlintrc } from './util';
@@ -217,7 +218,7 @@ export class TextlingPluginSettingTab extends PluginSettingTab {
 
           textarea.onChange((v) => {
             try {
-              config.textlintrc = JSON.stringify(JSON.parse(v));
+              config.textlintrc = JSON.stringify(JSON5.parse(v));
               this.saveTextlintConfig(config);
               new Notice('Saved');
             } catch (e) {

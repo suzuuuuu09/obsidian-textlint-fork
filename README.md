@@ -59,6 +59,8 @@ You can use the following code block in your `.md` file as an override setting:
 ```
 ````
 
+You can also load a `.textlintrc.jsonc` file from the settings screen (`load json from file`) to use comments in your configuration file.
+
 ![Override Config](https://user-images.githubusercontent.com/19975408/217126182-6bb9a6f1-fe63-43c1-84df-553fa815d942.png)
 
 ## Recommendation
