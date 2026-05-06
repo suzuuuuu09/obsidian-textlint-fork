@@ -1,19 +1,33 @@
 {
-  "name": "obsidian-textlint-textlint-builder",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "compile": "npm run compile-textlint-worker && npm run copy-worker",
-    "compile-textlint-worker": "textlint-script-compiler --textlintrc ./textlintrc.json --mode production --output-dir ./worker --metadataName 'textlint-worker' --metadataNamespace 'http://localhost:3000/' --metadataHomepage 'http://localhost:3000/'",
-    "copy-worker": "mv ./worker/textlint-worker.js ../dist/textlint-worker.worker.js",
-    "dump": "node ./dump-rule-info.js && cp ./textlintrc.json ../dist/textlintrc_default.json",
-    "build": "npm run compile && npm run dump"
-  },
-  "author": "",
-  "license": "ISC",
-  "devDependencies": {
-    "@textlint/script-compiler": "^0.17.0"
-  },
-  "packageManager": "pnpm@8.6.5"
+	"name": "obsidian-textlint-textlint-builder",
+	"version": "1.0.0",
+	"description": "",
+	"main": "index.js",
+	"scripts": {
+		"compile": "npm run compile-textlint-worker && npm run copy-worker",
+		"compile-textlint-worker": "textlint-script-compiler --textlintrc ./textlintrc.json --mode production --output-dir ./worker --metadataName 'textlint-worker' --metadataNamespace 'http://localhost:3000/' --metadataHomepage 'http://localhost:3000/'",
+		"copy-worker": "mv ./worker/textlint-worker.js ../dist/textlint-worker.worker.js",
+		"dump": "node ./dump-rule-info.js && cp ./textlintrc.json ../dist/textlintrc_default.json",
+		"build": "npm run compile && npm run dump"
+	},
+	"author": "",
+	"license": "ISC",
+	"dependencies": {
+		"@textlint-ja/textlint-rule-preset-ai-writing": "^1.6.1",
+		"@textlint/config-partial-parser": "^0.18.5",
+		"@textlint/kernel": "^15.5.2",
+		"@textlint/module-interop": "^15.5.2",
+		"@textlint/runtime-helper": "^0.18.5",
+		"@textlint/text-to-ast": "^15.5.2",
+		"@textlint/textlint-plugin-markdown": "^15.5.2",
+		"@textlint/textlint-plugin-text": "^15.5.2",
+		"@textlint/types": "^15.5.2",
+		"@textlint/utils": "^15.5.2",
+		"textlint": "^15.5.2",
+		"textlint-filter-rule-allowlist": "^4.0.0",
+		"textlint-rule-ja-no-abusage": "^3.0.0",
+		"textlint-rule-preset-ja-technical-writing": "^4.0.1",
+		"textlint-rule-preset-japanese": "^10.0.4"
+	},
+	"packageManager": "pnpm@8.6.5"
 }
