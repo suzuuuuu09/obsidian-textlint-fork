@@ -2,18 +2,24 @@ import { EditorState, StateEffect, StateField, Transaction } from '@codemirror/s
 import { TextlintWorkerCommandResponseLint } from '@textlint/script-compiler';
 
 type State = {
-  lastUpdateTime: number;
+  requestId: string | null;
+  document: string;
   response: TextlintWorkerCommandResponseLint['result'];
 };
 
 const getDefaultState = (): State => {
   return {
-    lastUpdateTime: new Date().getTime(),
+    requestId: null,
+    document: '',
     response: { filePath: '', messages: [] },
   };
 };
 
-export const textlintResponseEffect = StateEffect.define<State['response']>();
+export const textlintResponseEffect = StateEffect.define<{
+  requestId: string;
+  document: string;
+  response: State['response'];
+}>();
 export const resetTextlintResponseEffect = StateEffect.define();
 
 export const textlintResponseField = StateField.define<State>({
@@ -29,8 +35,9 @@ export const textlintResponseField = StateField.define<State>({
       }
       if (effect.is(textlintResponseEffect)) {
         response = {
-          lastUpdateTime: new Date().getTime(),
-          response: effect.value,
+          requestId: effect.value.requestId,
+          document: effect.value.document,
+          response: effect.value.response,
         };
       }
     }

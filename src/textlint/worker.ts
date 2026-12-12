@@ -1,5 +1,4 @@
 import { Notice } from 'obsidian';
-import type { TextlintResult } from '@textlint/types';
 import type { TextlintWorkerCommandResponse, TextlintWorkerCommandResponseLint } from '@textlint/script-compiler';
 
 // @ts-expect-error
@@ -8,8 +7,7 @@ import Worker from '../../dist/textlint-worker.worker.js';
 export type TextlintWorker = Worker;
 
 type WorkerResponseType = TextlintWorkerCommandResponseLint['command'];
-// type WorkerResponseType = TextlintWorkerCommandResponseLint['command'] | TextlintWorkerCommandResponseFix['command'];
-type WorkerResponseCallbacks = Record<WorkerResponseType, (result: TextlintResult) => void>;
+type WorkerResponseCallbacks = Record<WorkerResponseType, (response: TextlintWorkerCommandResponseLint) => void>;
 
 export class WorkerManager {
   private workers: Record<string, TextlintWorker> = {};
@@ -45,7 +43,7 @@ export class WorkerManager {
           console.error(msg, data);
           new Notice(msg + JSON.stringify(data.error));
         } else if (data.command === 'lint:result') {
-          callbacks[data.command](data.result);
+          callbacks[data.command](data);
         }
         // else if (data.command === 'fix:result') {
         //   callbacks[data.command](data.result);
@@ -78,9 +76,10 @@ export class WorkerManager {
     return worker;
   }
 
-  static postLintTextToWorker(worker: TextlintWorker, text: string) {
+  static postLintTextToWorker(worker: TextlintWorker, text: string, id: string) {
     try {
       worker.postMessage({
+        id,
         command: 'lint',
         text: text,
         ext: '.md',

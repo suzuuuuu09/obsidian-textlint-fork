@@ -23,6 +23,7 @@ import {
 import { resetTextlintResponseEffect, textlintResponseEffect, textlintResponseField } from './textlint/responseField';
 import { getDiagnostics } from './cm/diagnostics';
 import defaultTextlintrc from '../dist/textlintrc_default.json';
+import { LintRequestTracker } from './textlint/lintRequestTracker';
 
 export default class TextlintPlugin extends Plugin {
   settings: TextlintPluginSettings;
@@ -46,6 +47,8 @@ export default class TextlintPlugin extends Plugin {
     textlintrcPath: '',
   };
   private sortedConfigs: TextlintConfig[] = [];
+  private lintRequestTracker = new LintRequestTracker<EditorView>();
+  private compositionView: EditorView | null = null;
 
   async onload() {
     console.log('[textlint] loading...');
@@ -184,6 +187,7 @@ export default class TextlintPlugin extends Plugin {
   registerEditorExtensions() {
     const extensions = [
       tooltips({ parent: document.body, position: 'fixed' }),
+      this.getCompositionExtension(),
       this.getLintOnTextChangedExtension(),
       this.getLintGutterExtension(),
       getTheme(),
@@ -219,6 +223,23 @@ export default class TextlintPlugin extends Plugin {
       if (this.isEnabled && update.docChanged) {
         this.runLint();
       }
+    });
+  }
+
+  getCompositionExtension() {
+    return EditorView.domEventHandlers({
+      compositionstart: (_event, view) => {
+        if (getActiveEditorView(this) !== view) return;
+        this.compositionView = view;
+        this.lintRequestTracker.startComposition(this.settings.lintOnTextChanged);
+        return false;
+      },
+      compositionend: (_event, view) => {
+        if (this.compositionView !== view) return;
+        this.compositionView = null;
+        if (this.lintRequestTracker.endComposition()) this.runLint();
+        return false;
+      },
     });
   }
 
@@ -266,8 +287,9 @@ export default class TextlintPlugin extends Plugin {
 
     const worker = this.getWorker(file.path);
     const data = cm.state.doc.toJSON().join('\n');
+    const request = this.lintRequestTracker.createRequest(cm, data);
 
-    runLint(worker, data);
+    runLint(worker, data, request.id);
   }, 250);
 
   private async registerWorkers() {
@@ -295,7 +317,7 @@ export default class TextlintPlugin extends Plugin {
   }
 
   private setTextlintResponseWatcher() {
-    let lastUpdateTime: number;
+    let lastRequestId: string | null = null;
     let processing = false;
 
     const process = () => {
@@ -305,7 +327,10 @@ export default class TextlintPlugin extends Plugin {
       let textlintResponse;
       try {
         textlintResponse = cm.state.field(textlintResponseField);
-        if (lastUpdateTime === textlintResponse.lastUpdateTime) return;
+        if (lastRequestId === textlintResponse.requestId) return;
+        if (!this.lintRequestTracker.canDispatchDiagnostics(cm.compositionStarted)) return;
+        const document = cm.state.doc.toJSON().join('\n');
+        if (textlintResponse.document !== document) return;
 
         const { messages } = textlintResponse.response;
         const view = this.getDiagnosticView();
@@ -313,10 +338,10 @@ export default class TextlintPlugin extends Plugin {
         view.setTextlintDiagnostics(this, messages);
         const diagnostics = getDiagnostics(this, messages);
         cm.dispatch(setDiagnostics(cm.state, diagnostics));
-        lastUpdateTime = textlintResponse.lastUpdateTime;
+        lastRequestId = textlintResponse.requestId;
       } catch (e) {
         console.log('[textlint] error occurred in linting :', e);
-        lastUpdateTime = new Date().getTime();
+        lastRequestId = new Date().getTime().toString();
         return;
       }
     };
@@ -338,13 +363,24 @@ export default class TextlintPlugin extends Plugin {
     });
   }
 
-  private processLintCallback(result: TextlintWorkerCommandResponseLint['result']) {
+  private processLintCallback(response: TextlintWorkerCommandResponseLint) {
     const cm = getActiveEditorView(this);
     if (!cm) return;
+    const request = this.lintRequestTracker.getRequest(response.id);
+    if (!request) return;
+    const document = cm.state.doc.toJSON().join('\n');
+    if (!this.lintRequestTracker.shouldAcceptResponse(request, cm, document, cm.compositionStarted)) return;
 
-    if (result.messages) {
-      const effects = [this.effects.textlintResponse.of(result)];
+    if (response.result.messages) {
+      const effects = [
+        this.effects.textlintResponse.of({
+          requestId: request.id,
+          document,
+          response: response.result,
+        }),
+      ];
       cm.dispatch({ effects });
+      this.lintRequestTracker.markResponseAccepted(request);
     }
 
     return;
